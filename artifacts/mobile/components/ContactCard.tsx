@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
   Linking,
+  Modal,
   Platform,
   StyleSheet,
   Text,
@@ -26,7 +26,7 @@ interface ContactCardProps {
   onDelete: () => void;
 }
 
-const RELATION_ICONS: Record<string, keyof typeof import("@expo/vector-icons").Ionicons.glyphMap> = {
+const RELATION_ICONS: Record<string, string> = {
   Son: "person",
   Daughter: "person",
   Doctor: "medkit",
@@ -37,59 +37,55 @@ const RELATION_ICONS: Record<string, keyof typeof import("@expo/vector-icons").I
   default: "person",
 };
 
-export default function ContactCard({
-  contact,
-  callingLabel,
-  onDelete,
-}: ContactCardProps) {
+export default function ContactCard({ contact, callingLabel, onDelete }: ContactCardProps) {
   const colors = useColors();
   const [calling, setCalling] = useState(false);
+  const [showCallModal, setShowCallModal] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const btnScale = useSharedValue(1);
 
-  const iconName: any =
-    RELATION_ICONS[contact.relation] ?? RELATION_ICONS["default"];
-
+  const iconName: any = RELATION_ICONS[contact.relation] ?? RELATION_ICONS["default"];
   const isDoctor = contact.relation === "Doctor";
-  const avatarBg = isDoctor ? "#0EA5E9" + "20" : colors.primary + "18";
+  const avatarBg = isDoctor ? "#0EA5E910" : colors.primary + "18";
   const avatarColor = isDoctor ? "#0EA5E9" : colors.primary;
 
-  const btnStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: btnScale.value }],
-  }));
+  const btnStyle = useAnimatedStyle(() => ({ transform: [{ scale: btnScale.value }] }));
+
+  const animateBtn = () => {
+    btnScale.value = withSequence(
+      withTiming(0.88, { duration: 80 }),
+      withSpring(1, { damping: 6 })
+    );
+  };
+
+  const dialNumber = async () => {
+    const cleanPhone = contact.phone.replace(/[\s\-().+]/g, "").replace(/^0/, "");
+    const url = `tel:${contact.phone}`;
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        setCalling(true);
+        await Linking.openURL(url);
+        setTimeout(() => setCalling(false), 5000);
+      } else {
+        setErrorMsg("Phone calls are not supported on this device.");
+        setTimeout(() => setErrorMsg(null), 4000);
+      }
+    } catch {
+      setErrorMsg("Could not open dialer. Please dial manually.");
+      setTimeout(() => setErrorMsg(null), 4000);
+    }
+  };
 
   const handleCall = async () => {
     if (calling) return;
-
+    animateBtn();
     if (Platform.OS !== "web") {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    }
-    btnScale.value = withSequence(
-      withTiming(0.9, { duration: 80 }),
-      withSpring(1, { damping: 6 })
-    );
-
-    const cleanPhone = contact.phone.replace(/[\s\-()]/g, "");
-    const url = `tel:${cleanPhone}`;
-
-    if (Platform.OS !== "web") {
-      try {
-        const supported = await Linking.canOpenURL(url);
-        if (supported) {
-          await Linking.openURL(url);
-          setCalling(true);
-          setTimeout(() => setCalling(false), 4000);
-        } else {
-          Alert.alert("Cannot Call", "Your device doesn't support phone calls.");
-        }
-      } catch {
-        Alert.alert("Cannot Call", "Unable to make the call. Please try manually.");
-      }
+      await dialNumber();
     } else {
-      Alert.alert(
-        `${callingLabel} ${contact.name}`,
-        `📞 ${contact.phone}\n\nOn a real phone, this will open the dialer automatically.`,
-        [{ text: "OK" }]
-      );
+      // On web show a nice modal with the number (tel: links don't work in browser iframes)
+      setShowCallModal(true);
     }
   };
 
@@ -99,28 +95,27 @@ export default function ContactCard({
         styles.card,
         {
           backgroundColor: colors.card,
-          borderColor: calling ? colors.primary : colors.border,
-          borderWidth: 1.5,
-          shadowColor: calling ? colors.primary : "#000",
+          borderColor: calling ? colors.success : colors.border,
+          shadowColor: calling ? colors.success : "#000",
         },
       ]}
     >
+      {/* Avatar */}
       <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
         <Ionicons name={iconName} size={28} color={avatarColor} />
       </View>
 
+      {/* Info */}
       <View style={styles.info}>
-        <Text style={[styles.name, { color: colors.foreground }]}>
-          {contact.name}
-        </Text>
-        <Text style={[styles.relation, { color: colors.mutedForeground }]}>
-          {contact.relation}
-        </Text>
-        <Text style={[styles.phone, { color: colors.mutedForeground }]}>
-          {contact.phone}
-        </Text>
+        <Text style={[styles.name, { color: colors.foreground }]}>{contact.name}</Text>
+        <Text style={[styles.relation, { color: colors.mutedForeground }]}>{contact.relation}</Text>
+        <Text style={[styles.phone, { color: colors.mutedForeground }]}>{contact.phone}</Text>
+        {errorMsg && (
+          <Text style={[styles.errorText, { color: colors.destructive }]}>{errorMsg}</Text>
+        )}
       </View>
 
+      {/* Buttons */}
       <View style={styles.right}>
         <Animated.View style={btnStyle}>
           <TouchableOpacity
@@ -129,23 +124,14 @@ export default function ContactCard({
             testID={`call-${contact.id}`}
             style={[
               styles.callBtn,
-              {
-                backgroundColor: calling ? colors.success : colors.primary,
-                shadowColor: calling ? colors.success : colors.primary,
-              },
+              { backgroundColor: calling ? colors.success : "#22C55E", shadowColor: "#22C55E" },
             ]}
           >
-            <Ionicons
-              name={calling ? "call" : "call"}
-              size={28}
-              color="#fff"
-            />
+            <Ionicons name="call" size={28} color="#fff" />
           </TouchableOpacity>
         </Animated.View>
         {calling && (
-          <Text style={[styles.callingText, { color: colors.success }]}>
-            Calling…
-          </Text>
+          <Text style={[styles.callingText, { color: colors.success }]}>Calling…</Text>
         )}
         <TouchableOpacity
           onPress={onDelete}
@@ -156,6 +142,47 @@ export default function ContactCard({
           <Ionicons name="trash-outline" size={18} color={colors.destructive} />
         </TouchableOpacity>
       </View>
+
+      {/* Web call modal */}
+      <Modal
+        visible={showCallModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCallModal(false)}
+      >
+        <View style={styles.overlay}>
+          <View style={[styles.callBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {/* Pulsing call icon */}
+            <View style={[styles.callIconRing, { backgroundColor: "#22C55E18" }]}>
+              <View style={[styles.callIconInner, { backgroundColor: "#22C55E" }]}>
+                <Ionicons name="call" size={36} color="#fff" />
+              </View>
+            </View>
+
+            <Text style={[styles.callingModalTitle, { color: colors.foreground }]}>
+              Calling {contact.name}
+            </Text>
+            <Text style={[styles.callingModalRelation, { color: colors.mutedForeground }]}>
+              {contact.relation}
+            </Text>
+            <View style={[styles.phoneRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Ionicons name="call-outline" size={18} color={colors.primary} />
+              <Text style={[styles.phoneNumber, { color: colors.foreground }]}>{contact.phone}</Text>
+            </View>
+
+            <Text style={[styles.callNote, { color: colors.mutedForeground }]}>
+              📱 On your phone, tap the green button — it will open the dialer automatically and call this number.
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => setShowCallModal(false)}
+              style={[styles.closeCallBtn, { backgroundColor: colors.primary }]}
+            >
+              <Text style={[styles.closeCallText, { color: "#fff" }]}>OK, Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -166,6 +193,7 @@ const styles = StyleSheet.create({
     padding: 16,
     flexDirection: "row",
     alignItems: "center",
+    borderWidth: 1.5,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -174,52 +202,62 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 56, height: 56, borderRadius: 28,
+    alignItems: "center", justifyContent: "center",
   },
-  info: {
-    flex: 1,
-    gap: 2,
-  },
-  name: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-  },
-  relation: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  phone: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
-  right: {
-    alignItems: "center",
-    gap: 6,
-  },
+  info: { flex: 1, gap: 2 },
+  name: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  relation: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  phone: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  errorText: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  right: { alignItems: "center", gap: 6 },
   callBtn: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 58, height: 58, borderRadius: 29,
+    alignItems: "center", justifyContent: "center",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowOpacity: 0.4, shadowRadius: 12, elevation: 8,
   },
-  callingText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-  },
+  callingText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   deleteBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 34, height: 34, borderRadius: 17,
+    alignItems: "center", justifyContent: "center",
   },
+  overlay: {
+    flex: 1, backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center", justifyContent: "center", padding: 28,
+  },
+  callBox: {
+    borderRadius: 24, padding: 28, alignItems: "center", gap: 12,
+    width: "100%", maxWidth: 320, borderWidth: 1.5,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2, shadowRadius: 24, elevation: 16,
+  },
+  callIconRing: {
+    width: 100, height: 100, borderRadius: 50,
+    alignItems: "center", justifyContent: "center",
+  },
+  callIconInner: {
+    width: 72, height: 72, borderRadius: 36,
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#22C55E", shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4, shadowRadius: 14, elevation: 8,
+  },
+  callingModalTitle: { fontSize: 22, fontFamily: "Inter_700Bold", marginTop: 4 },
+  callingModalRelation: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  phoneRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14, borderWidth: 1.5,
+    marginTop: 4,
+  },
+  phoneNumber: { fontSize: 20, fontFamily: "Inter_600SemiBold", letterSpacing: 1 },
+  callNote: {
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    textAlign: "center", lineHeight: 20,
+    paddingHorizontal: 8, marginTop: 4,
+  },
+  closeCallBtn: {
+    paddingHorizontal: 40, paddingVertical: 14,
+    borderRadius: 14, marginTop: 8, width: "100%", alignItems: "center",
+  },
+  closeCallText: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
 });
