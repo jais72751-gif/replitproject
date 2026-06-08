@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React from "react";
+import * as Speech from "expo-speech";
+import React, { useState } from "react";
 import {
   Platform,
   StyleSheet,
@@ -30,6 +31,7 @@ export default function MedicineCard({
 }: MedicineCardProps) {
   const colors = useColors();
   const checkScale = useSharedValue(1);
+  const [speaking, setSpeaking] = useState(false);
   const today = new Date().toDateString();
   const takenToday = medicine.taken && medicine.lastTakenDate === today;
 
@@ -49,21 +51,40 @@ export default function MedicineCard({
     onTaken();
   };
 
+  const handleSpeak = async () => {
+    if (speaking) {
+      Speech.stop();
+      setSpeaking(false);
+      return;
+    }
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    setSpeaking(true);
+    const text = `Mata Ji, apka ${medicine.name} ki dawi ka time ho gaya. ${medicine.time} pe ${medicine.dosage} lena na bhoolein.`;
+    Speech.speak(text, {
+      language: "hi-IN",
+      pitch: 1.0,
+      rate: 0.85,
+      onDone: () => setSpeaking(false),
+      onError: () => setSpeaking(false),
+      onStopped: () => setSpeaking(false),
+    });
+  };
+
   return (
     <View
       style={[
         styles.card,
         {
-          backgroundColor: takenToday
-            ? colors.secondary
-            : colors.card,
+          backgroundColor: takenToday ? colors.secondary : colors.card,
           borderColor: takenToday ? colors.success : colors.border,
           borderWidth: 1.5,
           shadowColor: colors.primary,
         },
       ]}
     >
-      <View style={styles.left}>
+      <View style={styles.top}>
         <View
           style={[
             styles.iconBox,
@@ -93,33 +114,55 @@ export default function MedicineCard({
             {medicine.name}
           </Text>
           <View style={styles.metaRow}>
-            <Ionicons
-              name="time-outline"
-              size={16}
-              color={colors.mutedForeground}
-            />
+            <Ionicons name="time-outline" size={16} color={colors.mutedForeground} />
             <Text style={[styles.meta, { color: colors.mutedForeground }]}>
               {medicine.time}
             </Text>
-            <Text style={[styles.dot, { color: colors.mutedForeground }]}>
-              •
-            </Text>
+            <Text style={[styles.dot, { color: colors.mutedForeground }]}>•</Text>
             <Text style={[styles.meta, { color: colors.mutedForeground }]}>
               {medicine.dosage}
             </Text>
           </View>
         </View>
       </View>
+
       <View style={styles.actions}>
+        <TouchableOpacity
+          onPress={handleSpeak}
+          style={[
+            styles.speakBtn,
+            {
+              backgroundColor: speaking
+                ? colors.accent + "25"
+                : colors.primary + "15",
+              borderColor: speaking ? colors.accent : colors.primary + "40",
+            },
+          ]}
+          activeOpacity={0.75}
+          testID={`speak-medicine-${medicine.id}`}
+        >
+          <Ionicons
+            name={speaking ? "stop-circle" : "volume-high-outline"}
+            size={20}
+            color={speaking ? colors.accent : colors.primary}
+          />
+          <Text
+            style={[
+              styles.speakLabel,
+              { color: speaking ? colors.accent : colors.primary },
+            ]}
+          >
+            {speaking ? "Stop" : "Remind"}
+          </Text>
+        </TouchableOpacity>
+
         <Animated.View style={checkStyle}>
           <TouchableOpacity
             onPress={handleTaken}
             style={[
               styles.checkBtn,
               {
-                backgroundColor: takenToday
-                  ? colors.success
-                  : colors.primary,
+                backgroundColor: takenToday ? colors.success : colors.primary,
               },
             ]}
             activeOpacity={0.8}
@@ -132,9 +175,13 @@ export default function MedicineCard({
             />
           </TouchableOpacity>
         </Animated.View>
+
         <TouchableOpacity
           onPress={onDelete}
-          style={[styles.deleteBtn, { backgroundColor: colors.destructive + "15" }]}
+          style={[
+            styles.deleteBtn,
+            { backgroundColor: colors.destructive + "15" },
+          ]}
           activeOpacity={0.7}
           testID={`delete-medicine-${medicine.id}`}
         >
@@ -149,19 +196,16 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
     padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
     marginBottom: 12,
+    gap: 12,
   },
-  left: {
+  top: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
     gap: 12,
   },
   iconBox: {
@@ -196,7 +240,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginLeft: 8,
+  },
+  speakBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
+  speakLabel: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
   },
   checkBtn: {
     width: 42,

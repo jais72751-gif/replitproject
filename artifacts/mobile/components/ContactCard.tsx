@@ -1,4 +1,4 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
@@ -14,6 +14,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { Contact } from "@/context/AppContext";
@@ -25,7 +26,7 @@ interface ContactCardProps {
   onDelete: () => void;
 }
 
-const RELATION_ICONS: Record<string, string> = {
+const RELATION_ICONS: Record<string, keyof typeof import("@expo/vector-icons").Ionicons.glyphMap> = {
   Son: "person",
   Daughter: "person",
   Doctor: "medkit",
@@ -36,11 +37,6 @@ const RELATION_ICONS: Record<string, string> = {
   default: "person",
 };
 
-const RELATION_COLORS: Record<string, string> = {
-  Doctor: "#0EA5E9",
-  default: "",
-};
-
 export default function ContactCard({
   contact,
   callingLabel,
@@ -48,128 +44,139 @@ export default function ContactCard({
 }: ContactCardProps) {
   const colors = useColors();
   const [calling, setCalling] = useState(false);
-  const scale = useSharedValue(1);
+  const btnScale = useSharedValue(1);
 
-  const iconName =
-    (RELATION_ICONS[contact.relation] as any) || RELATION_ICONS["default"];
+  const iconName: any =
+    RELATION_ICONS[contact.relation] ?? RELATION_ICONS["default"];
 
-  const cardStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+  const isDoctor = contact.relation === "Doctor";
+  const avatarBg = isDoctor ? "#0EA5E9" + "20" : colors.primary + "18";
+  const avatarColor = isDoctor ? "#0EA5E9" : colors.primary;
+
+  const btnStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: btnScale.value }],
   }));
 
   const handleCall = async () => {
+    if (calling) return;
+
     if (Platform.OS !== "web") {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     }
-    scale.value = withSequence(
-      withTiming(0.95, { duration: 100 }),
-      withTiming(1, { duration: 100 })
+    btnScale.value = withSequence(
+      withTiming(0.9, { duration: 80 }),
+      withSpring(1, { damping: 6 })
     );
-    setCalling(true);
-    const url = `tel:${contact.phone.replace(/\s/g, "")}`;
+
+    const cleanPhone = contact.phone.replace(/[\s\-()]/g, "");
+    const url = `tel:${cleanPhone}`;
+
     if (Platform.OS !== "web") {
-      Linking.openURL(url).catch(() => {});
+      try {
+        const supported = await Linking.canOpenURL(url);
+        if (supported) {
+          await Linking.openURL(url);
+          setCalling(true);
+          setTimeout(() => setCalling(false), 4000);
+        } else {
+          Alert.alert("Cannot Call", "Your device doesn't support phone calls.");
+        }
+      } catch {
+        Alert.alert("Cannot Call", "Unable to make the call. Please try manually.");
+      }
     } else {
-      Alert.alert(`${callingLabel} ${contact.name}`, contact.phone);
+      Alert.alert(
+        `${callingLabel} ${contact.name}`,
+        `📞 ${contact.phone}\n\nOn a real phone, this will open the dialer automatically.`,
+        [{ text: "OK" }]
+      );
     }
-    setTimeout(() => setCalling(false), 3000);
   };
 
   return (
-    <Animated.View style={cardStyle}>
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: colors.card,
-            borderColor: calling ? colors.primary : colors.border,
-            borderWidth: 1.5,
-            shadowColor: colors.primary,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.avatar,
-            {
-              backgroundColor:
-                contact.relation === "Doctor"
-                  ? "#0EA5E9" + "20"
-                  : colors.primary + "15",
-            },
-          ]}
-        >
-          <Ionicons
-            name={iconName as any}
-            size={28}
-            color={
-              contact.relation === "Doctor" ? "#0EA5E9" : colors.primary
-            }
-          />
-        </View>
-        <View style={styles.info}>
-          <Text style={[styles.name, { color: colors.foreground }]}>
-            {contact.name}
-          </Text>
-          <Text style={[styles.relation, { color: colors.mutedForeground }]}>
-            {contact.relation}
-          </Text>
-          <Text style={[styles.phone, { color: colors.mutedForeground }]}>
-            {contact.phone}
-          </Text>
-        </View>
-        <View style={styles.actions}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: calling ? colors.primary : colors.border,
+          borderWidth: 1.5,
+          shadowColor: calling ? colors.primary : "#000",
+        },
+      ]}
+    >
+      <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
+        <Ionicons name={iconName} size={28} color={avatarColor} />
+      </View>
+
+      <View style={styles.info}>
+        <Text style={[styles.name, { color: colors.foreground }]}>
+          {contact.name}
+        </Text>
+        <Text style={[styles.relation, { color: colors.mutedForeground }]}>
+          {contact.relation}
+        </Text>
+        <Text style={[styles.phone, { color: colors.mutedForeground }]}>
+          {contact.phone}
+        </Text>
+      </View>
+
+      <View style={styles.right}>
+        <Animated.View style={btnStyle}>
           <TouchableOpacity
             onPress={handleCall}
+            activeOpacity={0.85}
+            testID={`call-${contact.id}`}
             style={[
               styles.callBtn,
               {
                 backgroundColor: calling ? colors.success : colors.primary,
+                shadowColor: calling ? colors.success : colors.primary,
               },
             ]}
-            activeOpacity={0.85}
-            testID={`call-${contact.id}`}
           >
             <Ionicons
-              name={calling ? "call" : "call-outline"}
-              size={24}
+              name={calling ? "call" : "call"}
+              size={28}
               color="#fff"
             />
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onDelete}
-            style={[
-              styles.deleteBtn,
-              { backgroundColor: colors.destructive + "15" },
-            ]}
-            activeOpacity={0.7}
-            testID={`delete-contact-${contact.id}`}
-          >
-            <Ionicons name="trash-outline" size={20} color={colors.destructive} />
-          </TouchableOpacity>
-        </View>
+        </Animated.View>
+        {calling && (
+          <Text style={[styles.callingText, { color: colors.success }]}>
+            Calling…
+          </Text>
+        )}
+        <TouchableOpacity
+          onPress={onDelete}
+          style={[styles.deleteBtn, { backgroundColor: colors.destructive + "15" }]}
+          activeOpacity={0.7}
+          testID={`delete-contact-${contact.id}`}
+        >
+          <Ionicons name="trash-outline" size={18} color={colors.destructive} />
+        </TouchableOpacity>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 16,
     flexDirection: "row",
     alignItems: "center",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 4,
     marginBottom: 12,
-    gap: 12,
+    gap: 14,
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -182,29 +189,36 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
   relation: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
   phone: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
   },
-  actions: {
-    flexDirection: "row",
+  right: {
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   callBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: "center",
     justifyContent: "center",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  callingText: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
   },
   deleteBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
