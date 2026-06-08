@@ -1,0 +1,119 @@
+For most young people, smartphones feel totally natural. 
+00:10
+But for many elderly people, especially those who grew up without technology, smartphones can feel confusing, even frightening. 
+00:18
+The text is too small, the apps are in English, and even a simple phone call can feel complicated now.
+00:26
+This is the interesting part. 
+00:28
+AI is changing this and you have the opportunity to design an AI Voice Assistant that is particularly built for them in their language and at their pace.
+00:40
+Think about what elderly people actually need their phones for. 
+00:44
+Mostly three things staying connected with family, managing their health and getting answers to simple questions. 
+00:51
+But today's voice assistants like Siri or Google Assistant are designed for younger, tech savvy users. 
+00:58
+They are mostly in English.
+01:00
+They use complicated words and they don't handle hesitation or slow speech very well.
+01:26
+For 75 year old grandmother in Bengaluru who speaks only Kannada, these tools are practically useless. 
+01:59
+She might even not know that they exist. 
+02:03
+And if she does try, one confusing response is enough.
+02:07
+To make her give up forever. 
+02:09
+Your project is closing that gap.
+02:42
+So your goal in this project is to design a Voice Assistant for elders. 
+02:47
+Your Voice Assistant needs to do 3 specific things, all in the user's.
+02:52
+Local language First. 
+02:54
+Medicine reminders. 
+02:54
+Many elderly people take multiple medicines at different times of the day. 
+03:00
+Missing a dose can be serious. 
+03:03
+Your assistant should be able to remind them by speaking aloud, not just a beep or a notification they might ignore. 
+03:12
+Second.
+03:13
+Calling a family member. 
+03:14
+The assistant should let them say something like call my son or call the doctor immediately. 
+03:20
+Make that call. 
+03:22
+No navigating through contact lists. 
+03:24
+Third, answering simple questions. 
+03:25
+What's the weather today or what time is it? 
+03:29
+These seem small but for someone who is isolated or.
+03:33
+Unwell, having a friendly voice answered them can mean a lot.
+03:57
+Now, the most important part of your project isn't the technology, it is the testing you need to sit with the real elderly person.
+04:37
+In your family or neighborhood, show them the prototype and observe. 
+04:42
+Do they understand it? 
+04:44
+Are they comfortable? 
+04:45
+What confuses them? 
+04:46
+Write down all of this. 
+04:48
+That feedback is gold. 
+04:50
+Your final output is a detailed wire frame. 
+04:53
+That means a step by step visual layout of every screen.
+04:58
+It voice interaction long with 10 tested use cases and a feedback report from your real world testing. 
+05:06
+What you should keep in mind in this project, simplicity is everything. 
+05:11
+Every extra step, every complicated word, every song. 
+05:14
+Small button makes it harder for your user always.
+05:18
+Ask yourself, would my 70 year old grandparent be comfortable with this? 
+05:23
+Language matters enormously. 
+05:24
+The assistant should speak in the way elders actually talk. 
+05:29
+Not formal stiff language, but warm and natural. 
+05:32
+Think about how your own grandparents speak and use that as your guide.
+05:38
+Don't just design it, use it. 
+05:40
+The only way to know if it works is to watch someone try it and see where they are stuck.
+05:47
+There are 100 million elderly people in India. 
+05:50
+Most of them are lonely, struggle with health issues and feel left behind by the technology boom. 
+05:56
+A well designed Voice Assistant could give them independence, confidence and connection. 
+06:01
+You have the chance to design something that genuinely helps people who need it the most.
+06:07
+Or just a school project, but something that could actually make somebody's daily life better and easier. 
+06:13
+So think about that elderly person in your life. 
+06:16
+Design this for them, build it for them. 
+06:19
+And when you test it, wash their face, light up when the phone understands them in their own language. 
+06:25
+That's your reward. i want u help me witht the project
