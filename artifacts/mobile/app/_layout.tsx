@@ -8,17 +8,43 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AppProvider } from "@/context/AppContext";
+import MedicineReminderAlert from "@/components/MedicineReminderAlert";
+import { AppProvider, Medicine, useApp } from "@/context/AppContext";
+import { useMedicineReminder } from "@/hooks/useMedicineReminder";
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+/** Lives inside AppProvider so it can read medicines from context */
+function ReminderSystem() {
+  const { medicines, markMedicineTaken, language } = useApp();
+  const [activeMedicine, setActiveMedicine] = useState<Medicine | null>(null);
+
+  const handleReminder = useCallback((medicine: Medicine) => {
+    setActiveMedicine(medicine);
+  }, []);
+
+  useMedicineReminder({ medicines, onReminder: handleReminder });
+
+  return (
+    <MedicineReminderAlert
+      medicine={activeMedicine}
+      langCode={language.code}
+      onTaken={(id) => {
+        markMedicineTaken(id);
+        setActiveMedicine(null);
+      }}
+      onDismiss={() => setActiveMedicine(null)}
+    />
+  );
+}
 
 function RootLayoutNav() {
   return (
@@ -51,6 +77,7 @@ export default function RootLayout() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <AppProvider>
+                <ReminderSystem />
                 <RootLayoutNav />
               </AppProvider>
             </KeyboardProvider>
