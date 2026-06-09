@@ -169,7 +169,7 @@ function getSpeechLang(code: string) {
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { language, medicines, contacts, userName, addInteraction } = useApp();
+  const { language, medicines, contacts, userName, addInteraction, fontScale } = useApp();
 
   const [status, setStatus] = useState<Status>("idle");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -312,11 +312,16 @@ export default function HomeScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       await processAudioAndRespond();
     } else {
-      // On web: use whatever the user typed, or demo
-      const query = textInput.trim() || DEMO_QUERIES[demoIdx % DEMO_QUERIES.length];
-      setDemoIdx((i) => i + 1);
-      setTextInput("");
-      await processText(query);
+      // On web: use whatever is in the text box, or prompt the user to type
+      const query = textInput.trim();
+      if (query) {
+        setTextInput("");
+        await processText(query);
+      } else {
+        setStatus("idle");
+        setErrorMsg("Please type your question in the box below and tap Send.");
+        setTimeout(() => setErrorMsg(null), 4000);
+      }
     }
   };
 
@@ -408,7 +413,7 @@ export default function HomeScreen() {
                     <Text style={[styles.aiBadgeText, { color: colors.primary }]}>VoiceElder</Text>
                   </View>
                 )}
-                <Text style={[styles.bubbleText, { color: msg.role === "user" ? "#fff" : colors.foreground }]}>
+                <Text style={[styles.bubbleText, { color: msg.role === "user" ? "#fff" : colors.foreground, fontSize: 16 * fontScale }]}>
                   {msg.text}
                 </Text>
               </View>

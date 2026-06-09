@@ -32,11 +32,10 @@ const LANG_CONFIRM: Record<string, { text: string; voice: string }> = {
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { language, setLanguageByCode, userName, setUserName } = useApp();
+  const { language, setLanguageByCode, userName, setUserName, fontScale, setFontScale } = useApp();
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(userName);
-  const [fontScale, setFontScale] = useState(1);
   const [langChanging, setLangChanging] = useState<string | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;

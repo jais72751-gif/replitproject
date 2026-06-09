@@ -18,7 +18,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { Contact } from "@/context/AppContext";
+import { Contact, useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 interface ContactCardProps {
@@ -43,6 +43,7 @@ const RELATIONS = ["Son", "Daughter", "Wife", "Husband", "Friend", "Doctor", "Ne
 
 export default function ContactCard({ contact, callingLabel, onDelete, onEdit }: ContactCardProps) {
   const colors = useColors();
+  const { fontScale } = useApp();
   const [calling, setCalling] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -128,9 +129,9 @@ export default function ContactCard({ contact, callingLabel, onDelete, onEdit }:
 
       {/* Info */}
       <View style={styles.info}>
-        <Text style={[styles.name, { color: colors.foreground }]}>{contact.name}</Text>
-        <Text style={[styles.relation, { color: colors.mutedForeground }]}>{contact.relation}</Text>
-        <Text style={[styles.phone, { color: colors.mutedForeground }]}>{contact.phone}</Text>
+        <Text style={[styles.name, { color: colors.foreground, fontSize: 18 * fontScale }]}>{contact.name}</Text>
+        <Text style={[styles.relation, { color: colors.mutedForeground, fontSize: 13 * fontScale }]}>{contact.relation}</Text>
+        <Text style={[styles.phone, { color: colors.mutedForeground, fontSize: 13 * fontScale }]}>{contact.phone}</Text>
         {errorMsg && (
           <Text style={[styles.errorText, { color: colors.destructive }]}>{errorMsg}</Text>
         )}

@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Medicine } from "@/context/AppContext";
+import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 interface MedicineCardProps {
@@ -30,6 +31,7 @@ export default function MedicineCard({
   onDelete,
 }: MedicineCardProps) {
   const colors = useColors();
+  const { fontScale } = useApp();
   const checkScale = useSharedValue(1);
   const [speaking, setSpeaking] = useState(false);
   const today = new Date().toDateString();
@@ -108,6 +110,7 @@ export default function MedicineCard({
               {
                 color: colors.foreground,
                 textDecorationLine: takenToday ? "line-through" : "none",
+                fontSize: 17 * fontScale,
               },
             ]}
           >
@@ -115,11 +118,11 @@ export default function MedicineCard({
           </Text>
           <View style={styles.metaRow}>
             <Ionicons name="time-outline" size={16} color={colors.mutedForeground} />
-            <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+            <Text style={[styles.meta, { color: colors.mutedForeground, fontSize: 14 * fontScale }]}>
               {medicine.time}
             </Text>
             <Text style={[styles.dot, { color: colors.mutedForeground }]}>•</Text>
-            <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+            <Text style={[styles.meta, { color: colors.mutedForeground, fontSize: 14 * fontScale }]}>
               {medicine.dosage}
             </Text>
           </View>

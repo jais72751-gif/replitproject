@@ -127,6 +127,8 @@ type AppContextValue = {
   addInteraction: (query: string, response: string) => void;
   userName: string;
   setUserName: (name: string) => void;
+  fontScale: number;
+  setFontScale: (scale: number) => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -137,6 +139,7 @@ const STORAGE_KEYS = {
   CONTACTS: "@voiceelder/contacts",
   INTERACTIONS: "@voiceelder/interactions",
   USER_NAME: "@voiceelder/userName",
+  FONT_SCALE: "@voiceelder/fontScale",
 };
 
 const DEFAULT_MEDICINES: Medicine[] = [
@@ -185,16 +188,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [contacts, setContacts] = useState<Contact[]>(DEFAULT_CONTACTS);
   const [interactions, setInteractions] = useState<Interaction[]>([]);
   const [userName, setUserNameState] = useState("Friend");
+  const [fontScale, setFontScaleState] = useState(1);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [langCode, meds, cons, ints, name] = await Promise.all([
+        const [langCode, meds, cons, ints, name, scale] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.LANGUAGE),
           AsyncStorage.getItem(STORAGE_KEYS.MEDICINES),
           AsyncStorage.getItem(STORAGE_KEYS.CONTACTS),
           AsyncStorage.getItem(STORAGE_KEYS.INTERACTIONS),
           AsyncStorage.getItem(STORAGE_KEYS.USER_NAME),
+          AsyncStorage.getItem(STORAGE_KEYS.FONT_SCALE),
         ]);
         if (langCode) {
           const found = LANGUAGES.find((l) => l.code === langCode);
@@ -204,6 +209,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (cons) setContacts(JSON.parse(cons));
         if (ints) setInteractions(JSON.parse(ints));
         if (name) setUserNameState(name);
+        if (scale) setFontScaleState(parseFloat(scale));
       } catch {}
     };
     load();
@@ -312,6 +318,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(STORAGE_KEYS.USER_NAME, name);
   }, []);
 
+  const setFontScale = useCallback(async (scale: number) => {
+    setFontScaleState(scale);
+    await AsyncStorage.setItem(STORAGE_KEYS.FONT_SCALE, String(scale));
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -329,6 +340,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addInteraction,
         userName,
         setUserName,
+        fontScale,
+        setFontScale,
       }}
     >
       {children}
