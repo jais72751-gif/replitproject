@@ -31,18 +31,17 @@ interface Props {
 
 function getReminderSpeech(medicine: Medicine, langCode: string): string {
   const name = medicine.name;
-  // Always lead with the iconic Hindi phrase, then add native language follow-up
   switch (langCode) {
     case "hi":
-      return `Mata Ji, apka dawi ka time ho gaya hai. ${name} lijiye. ${name} lijiye.`;
+      return `Dadi Ji, apka dawi ka time ho gaya hai. ${name} lijiye. ${name} lijiye.`;
     case "kn":
-      return `Mata Ji, apka dawi ka time ho gaya hai. ${name}. Aushadha tegandu koli.`;
+      return `Dadi Ji, apka dawi ka time ho gaya hai. ${name}. Aushadha tegandu koli.`;
     case "ta":
-      return `Mata Ji, apka dawi ka time ho gaya hai. ${name}. Marundu edungal.`;
+      return `Dadi Ji, apka dawi ka time ho gaya hai. ${name}. Marundu edungal.`;
     case "te":
-      return `Mata Ji, apka dawi ka time ho gaya hai. ${name}. Mandu teesukoni.`;
+      return `Dadi Ji, apka dawi ka time ho gaya hai. ${name}. Mandu teesukoni.`;
     default:
-      return `Mata Ji, apka dawi ka time ho gaya hai. Please take your ${name} now.`;
+      return `Dadi Ji, apka dawi ka time ho gaya hai. Please take your ${name} now.`;
   }
 }
 

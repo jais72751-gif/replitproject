@@ -61,7 +61,7 @@ export default function MedicineCard({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     setSpeaking(true);
-    const text = `Mata Ji, apka ${medicine.name} ki dawi ka time ho gaya. ${medicine.time} pe ${medicine.dosage} lena na bhoolein.`;
+    const text = `Dadi Ji, apka dawi ka time ho gaya hai. ${medicine.name} lijiye. ${medicine.time} pe ${medicine.dosage} lena na bhoolein.`;
     Speech.speak(text, {
       language: "hi-IN",
       pitch: 1.0,
