@@ -29,6 +29,77 @@ import { useColors } from "@/hooks/useColors";
 type ChatMessage = { id: string; role: "user" | "assistant"; text: string };
 type Status = "idle" | "recording" | "thinking" | "speaking";
 
+// ── Language-aware UI strings ──────────────────────────────────────────────────
+const L10N: Record<string, {
+  greeting: (name: string, time: string) => string;
+  hints: string[];
+  inputPlaceholder: string;
+  emptyTitle: string;
+  emptySubtitle: string;
+  thinking: string;
+  tapToStop: string;
+  tapToSpeak: string;
+  webPrompt: string;
+}> = {
+  en: {
+    greeting: (name, time) => `${time}, ${name}`,
+    hints: ["What time is it?", "What's the weather?", "My medicines", "How to call family?"],
+    inputPlaceholder: "Type your question here…",
+    emptyTitle: "Voice Assistant",
+    emptySubtitle: "Tap a suggestion or type a question below",
+    thinking: "Thinking…",
+    tapToStop: "Tap to stop",
+    tapToSpeak: "Tap the button and speak",
+    webPrompt: "Type or tap mic",
+  },
+  hi: {
+    greeting: (name, time) => `${time}, ${name}`,
+    hints: ["समय क्या है?", "मौसम कैसा है?", "मेरी दवाइयाँ", "बेटे को कैसे call करें?"],
+    inputPlaceholder: "यहाँ अपना सवाल लिखें…",
+    emptyTitle: "वॉइस असिस्टेंट",
+    emptySubtitle: "नीचे टाइप करें या माइक बटन दबाएं",
+    thinking: "सोच रहा हूँ…",
+    tapToStop: "रोकने के लिए दबाएं",
+    tapToSpeak: "बटन दबाएं और बोलें",
+    webPrompt: "टाइप करें या माइक दबाएं",
+  },
+  kn: {
+    greeting: (name, time) => `${time}, ${name}`,
+    hints: ["ಸಮಯ ಏನು?", "ಹವಾಮಾನ ಹೇಗಿದೆ?", "ನನ್ನ ಔಷಧಗಳು", "ಮಕ್ಕಳಿಗೆ ಕರೆ ಮಾಡುವುದು?"],
+    inputPlaceholder: "ಇಲ್ಲಿ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಟೈಪ್ ಮಾಡಿ…",
+    emptyTitle: "ಧ್ವನಿ ಸಹಾಯಕ",
+    emptySubtitle: "ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮೈಕ್ ಬಟನ್ ಒತ್ತಿ",
+    thinking: "ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ…",
+    tapToStop: "ನಿಲ್ಲಿಸಲು ಒತ್ತಿ",
+    tapToSpeak: "ಬಟನ್ ಒತ್ತಿ ಮಾತನಾಡಿ",
+    webPrompt: "ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ",
+  },
+  ta: {
+    greeting: (name, time) => `${time}, ${name}`,
+    hints: ["நேரம் என்ன?", "வானிலை எப்படி?", "என் மருந்துகள்", "பிள்ளைகளை அழைப்பது எப்படி?"],
+    inputPlaceholder: "உங்கள் கேள்வியை இங்கே தட்டச்சு செய்யுங்கள்…",
+    emptyTitle: "குரல் உதவியாளர்",
+    emptySubtitle: "கீழே தட்டச்சு செய்யுங்கள் அல்லது மைக்கை அழுத்துங்கள்",
+    thinking: "யோசிக்கிறேன்…",
+    tapToStop: "நிறுத்த தட்டுங்கள்",
+    tapToSpeak: "பொத்தானை அழுத்தி பேசுங்கள்",
+    webPrompt: "தட்டச்சு செய்யுங்கள் அல்லது மைக்",
+  },
+  te: {
+    greeting: (name, time) => `${time}, ${name}`,
+    hints: ["సమయం ఏమిటి?", "వాతావరణం ఎలా ఉంది?", "నా మందులు", "పిల్లలకు ఎలా కాల్ చేయాలి?"],
+    inputPlaceholder: "మీ ప్రశ్నను ఇక్కడ టైప్ చేయండి…",
+    emptyTitle: "వాయిస్ అసిస్టెంట్",
+    emptySubtitle: "దిగువ టైప్ చేయండి లేదా మైక్ నొక్కండి",
+    thinking: "ఆలోచిస్తున్నాను…",
+    tapToStop: "ఆపడానికి నొక్కండి",
+    tapToSpeak: "బటన్ నొక్కి మాట్లాడండి",
+    webPrompt: "టైప్ చేయండి లేదా మైక్",
+  },
+};
+
+function getL10n(code: string) { return L10N[code] ?? L10N.en; }
+
 // ── Local fallback AI (works offline / no API key needed) ─────────────────────
 function localRespond(input: string, lang: string, medicines: any[], contacts: any[]): string {
   const q = input.toLowerCase();
@@ -269,9 +340,10 @@ export default function HomeScreen() {
     processText(hint);
   };
 
+  const l10n = getL10n(language.code);
   const btnColor = status === "recording" ? colors.accent : status === "thinking" ? colors.mutedForeground : status === "speaking" ? colors.success : colors.primary;
   const btnIcon: any = status === "recording" ? "stop" : status === "thinking" ? "hourglass-outline" : status === "speaking" ? "volume-high" : "mic";
-  const btnLabel = status === "recording" ? "Tap to stop" : status === "thinking" ? "Thinking..." : status === "speaking" ? "Tap to stop" : Platform.OS === "web" ? "Type or tap mic" : language.listenPrompt;
+  const btnLabel = status === "recording" ? l10n.tapToStop : status === "thinking" ? l10n.thinking : status === "speaking" ? l10n.tapToStop : Platform.OS === "web" ? l10n.webPrompt : l10n.tapToSpeak;
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : 0;
@@ -284,7 +356,6 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={[styles.greeting, { color: colors.mutedForeground }]}>{timeGreeting},</Text>
           <Text style={[styles.userName, { color: colors.foreground }]}>{userName}</Text>
           <Text style={[styles.langBadge, { color: colors.primary, backgroundColor: colors.primary + "18" }]}>
             {language.nativeLabel}
@@ -305,14 +376,12 @@ export default function HomeScreen() {
             <View style={[styles.emptyIcon, { backgroundColor: colors.primary + "12" }]}>
               <Ionicons name="chatbubble-ellipses" size={38} color={colors.primary} />
             </View>
-            <Text style={[styles.emptyChatTitle, { color: colors.foreground }]}>Voice Assistant</Text>
+            <Text style={[styles.emptyChatTitle, { color: colors.foreground }]}>{l10n.emptyTitle}</Text>
             <Text style={[styles.emptyChatText, { color: colors.mutedForeground }]}>
-              {Platform.OS === "web"
-                ? "Type a question below, or tap a suggestion"
-                : "Tap the mic and speak naturally in any language"}
+              {l10n.emptySubtitle}
             </Text>
             <View style={styles.hints}>
-              {["What time is it?", "What's the weather?", "My medicines", "How to call family?"].map((hint) => (
+              {l10n.hints.map((hint) => (
                 <TouchableOpacity
                   key={hint}
                   onPress={() => handleHintPress(hint)}
@@ -370,7 +439,7 @@ export default function HomeScreen() {
           <View style={[styles.textRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <TextInput
               style={[styles.textInputField, { color: colors.foreground }]}
-              placeholder="Type your question here..."
+              placeholder={l10n.inputPlaceholder}
               placeholderTextColor={colors.mutedForeground}
               value={textInput}
               onChangeText={setTextInput}
