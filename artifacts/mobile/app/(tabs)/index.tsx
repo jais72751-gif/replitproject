@@ -166,12 +166,6 @@ function getSpeechLang(code: string) {
   return map[code] ?? "en-IN";
 }
 
-const DEMO_QUERIES = [
-  "What is the time?", "What is the weather today?",
-  "Do I have any medicines?", "How do I call my son?",
-  "Hello", "Help me",
-];
-
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -181,7 +175,6 @@ export default function HomeScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [textInput, setTextInput] = useState("");
-  const [demoIdx, setDemoIdx] = useState(0);
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const scrollRef = useRef<ScrollView>(null);
@@ -285,11 +278,15 @@ export default function HomeScreen() {
         }
       }
     } catch {}
-    // Fallback: use a demo query locally
-    const query = DEMO_QUERIES[demoIdx % DEMO_QUERIES.length];
-    setDemoIdx((i) => i + 1);
-    const reply = localRespond(query, language.code, medicines, contacts);
-    speakAndReply(query, reply);
+    // Could not transcribe — ask user to type instead
+    const sorry = language.code === "hi"
+      ? "Aawaz samajh nahi aaya. Kripya neeche type karke poochhen."
+      : language.code === "kn"
+      ? "ಧ್ವನಿ ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ."
+      : "Sorry, I could not hear you clearly. Please type your question in the box below.";
+    setStatus("idle");
+    setErrorMsg(sorry);
+    setTimeout(() => setErrorMsg(null), 5000);
   };
 
   const startRecording = async () => {

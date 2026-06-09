@@ -24,7 +24,7 @@ const RELATIONS = [
 export default function ContactsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { contacts, addContact, deleteContact, language } = useApp();
+  const { contacts, addContact, updateContact, deleteContact, language } = useApp();
 
   const [showModal, setShowModal] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -87,6 +87,7 @@ export default function ContactsScreen() {
                 contact={c}
                 callingLabel={language.calling}
                 onDelete={() => setConfirmDeleteId(c.id)}
+                onEdit={(updates) => updateContact(c.id, updates)}
               />
             ))}
           </View>

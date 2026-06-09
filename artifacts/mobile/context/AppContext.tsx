@@ -121,6 +121,7 @@ type AppContextValue = {
   markMedicineTaken: (id: string) => void;
   contacts: Contact[];
   addContact: (c: Omit<Contact, "id">) => void;
+  updateContact: (id: string, updates: Partial<Omit<Contact, "id">>) => void;
   deleteContact: (id: string) => void;
   interactions: Interaction[];
   addInteraction: (query: string, response: string) => void;
@@ -267,6 +268,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const updateContact = useCallback(
+    async (id: string, updates: Partial<Omit<Contact, "id">>) => {
+      setContacts((prev) => {
+        const updated = prev.map((c) => (c.id === id ? { ...c, ...updates } : c));
+        AsyncStorage.setItem(STORAGE_KEYS.CONTACTS, JSON.stringify(updated));
+        return updated;
+      });
+    },
+    []
+  );
+
   const deleteContact = useCallback(async (id: string) => {
     setContacts((prev) => {
       const updated = prev.filter((c) => c.id !== id);
@@ -311,6 +323,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markMedicineTaken,
         contacts,
         addContact,
+        updateContact,
         deleteContact,
         interactions,
         addInteraction,

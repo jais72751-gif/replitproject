@@ -7,6 +7,7 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -24,6 +25,7 @@ interface ContactCardProps {
   contact: Contact;
   callingLabel: string;
   onDelete: () => void;
+  onEdit: (updates: { name: string; phone: string; relation: string }) => void;
 }
 
 const RELATION_ICONS: Record<string, string> = {
@@ -37,11 +39,19 @@ const RELATION_ICONS: Record<string, string> = {
   default: "person",
 };
 
-export default function ContactCard({ contact, callingLabel, onDelete }: ContactCardProps) {
+const RELATIONS = ["Son", "Daughter", "Wife", "Husband", "Friend", "Doctor", "Neighbor", "Other"];
+
+export default function ContactCard({ contact, callingLabel, onDelete, onEdit }: ContactCardProps) {
   const colors = useColors();
   const [calling, setCalling] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [editName, setEditName] = useState(contact.name);
+  const [editPhone, setEditPhone] = useState(contact.phone);
+  const [editRelation, setEditRelation] = useState(contact.relation);
+
   const btnScale = useSharedValue(1);
 
   const iconName: any = RELATION_ICONS[contact.relation] ?? RELATION_ICONS["default"];
@@ -59,7 +69,6 @@ export default function ContactCard({ contact, callingLabel, onDelete }: Contact
   };
 
   const dialNumber = async () => {
-    const cleanPhone = contact.phone.replace(/[\s\-().+]/g, "").replace(/^0/, "");
     const url = `tel:${contact.phone}`;
     try {
       const supported = await Linking.canOpenURL(url);
@@ -84,9 +93,21 @@ export default function ContactCard({ contact, callingLabel, onDelete }: Contact
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       await dialNumber();
     } else {
-      // On web show a nice modal with the number (tel: links don't work in browser iframes)
       setShowCallModal(true);
     }
+  };
+
+  const openEdit = () => {
+    setEditName(contact.name);
+    setEditPhone(contact.phone);
+    setEditRelation(contact.relation);
+    setShowEditModal(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editName.trim() || !editPhone.trim()) return;
+    onEdit({ name: editName.trim(), phone: editPhone.trim(), relation: editRelation });
+    setShowEditModal(false);
   };
 
   return (
@@ -134,8 +155,16 @@ export default function ContactCard({ contact, callingLabel, onDelete }: Contact
           <Text style={[styles.callingText, { color: colors.success }]}>Calling…</Text>
         )}
         <TouchableOpacity
+          onPress={openEdit}
+          style={[styles.smallBtn, { backgroundColor: colors.primary + "15" }]}
+          activeOpacity={0.7}
+          testID={`edit-contact-${contact.id}`}
+        >
+          <Ionicons name="pencil-outline" size={18} color={colors.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity
           onPress={onDelete}
-          style={[styles.deleteBtn, { backgroundColor: colors.destructive + "15" }]}
+          style={[styles.smallBtn, { backgroundColor: colors.destructive + "15" }]}
           activeOpacity={0.7}
           testID={`delete-contact-${contact.id}`}
         >
@@ -152,13 +181,11 @@ export default function ContactCard({ contact, callingLabel, onDelete }: Contact
       >
         <View style={styles.overlay}>
           <View style={[styles.callBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {/* Pulsing call icon */}
             <View style={[styles.callIconRing, { backgroundColor: "#22C55E18" }]}>
               <View style={[styles.callIconInner, { backgroundColor: "#22C55E" }]}>
                 <Ionicons name="call" size={36} color="#fff" />
               </View>
             </View>
-
             <Text style={[styles.callingModalTitle, { color: colors.foreground }]}>
               Calling {contact.name}
             </Text>
@@ -169,16 +196,91 @@ export default function ContactCard({ contact, callingLabel, onDelete }: Contact
               <Ionicons name="call-outline" size={18} color={colors.primary} />
               <Text style={[styles.phoneNumber, { color: colors.foreground }]}>{contact.phone}</Text>
             </View>
-
             <Text style={[styles.callNote, { color: colors.mutedForeground }]}>
-              📱 On your phone, tap the green button — it will open the dialer automatically and call this number.
+              📱 On your phone, tap the green button — it will open the dialer and call this number.
             </Text>
-
             <TouchableOpacity
               onPress={() => setShowCallModal(false)}
               style={[styles.closeCallBtn, { backgroundColor: colors.primary }]}
             >
               <Text style={[styles.closeCallText, { color: "#fff" }]}>OK, Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Edit contact modal */}
+      <Modal
+        visible={showEditModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowEditModal(false)}
+      >
+        <View style={styles.overlay}>
+          <View style={[styles.editBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.editHeader}>
+              <Text style={[styles.editTitle, { color: colors.foreground }]}>Edit Contact</Text>
+              <TouchableOpacity
+                onPress={() => setShowEditModal(false)}
+                style={[styles.closeEditBtn, { backgroundColor: colors.muted }]}
+              >
+                <Ionicons name="close" size={20} color={colors.foreground} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Name</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="e.g. My Son"
+              placeholderTextColor={colors.mutedForeground}
+              fontSize={17}
+            />
+
+            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Phone Number</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+              value={editPhone}
+              onChangeText={setEditPhone}
+              placeholder="+91 98765 43210"
+              placeholderTextColor={colors.mutedForeground}
+              keyboardType="phone-pad"
+              fontSize={17}
+            />
+
+            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Relation</Text>
+            <View style={styles.relationGrid}>
+              {RELATIONS.map((r) => (
+                <TouchableOpacity
+                  key={r}
+                  onPress={() => setEditRelation(r)}
+                  style={[
+                    styles.relationChip,
+                    {
+                      backgroundColor: editRelation === r ? colors.primary : colors.card,
+                      borderColor: editRelation === r ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.relationText, { color: editRelation === r ? "#fff" : colors.foreground }]}>
+                    {r}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              onPress={handleSaveEdit}
+              disabled={!editName.trim() || !editPhone.trim()}
+              style={[
+                styles.saveBtn,
+                { backgroundColor: editName.trim() && editPhone.trim() ? colors.primary : colors.border },
+              ]}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="checkmark-circle-outline" size={22} color="#fff" />
+              <Text style={[styles.saveBtnText, { color: "#fff" }]}>Save Changes</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -218,14 +320,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4, shadowRadius: 12, elevation: 8,
   },
   callingText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  deleteBtn: {
+  smallBtn: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: "center", justifyContent: "center",
   },
   overlay: {
     flex: 1, backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center", justifyContent: "center", padding: 28,
+    alignItems: "center", justifyContent: "center", padding: 20,
   },
+  // Call modal
   callBox: {
     borderRadius: 24, padding: 28, alignItems: "center", gap: 12,
     width: "100%", maxWidth: 320, borderWidth: 1.5,
@@ -260,4 +363,31 @@ const styles = StyleSheet.create({
     borderRadius: 14, marginTop: 8, width: "100%", alignItems: "center",
   },
   closeCallText: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  // Edit modal
+  editBox: {
+    borderRadius: 24, padding: 24, width: "100%", maxWidth: 360,
+    borderWidth: 1.5, gap: 10,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2, shadowRadius: 24, elevation: 16,
+  },
+  editHeader: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4,
+  },
+  editTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  closeEditBtn: {
+    width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center",
+  },
+  fieldLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", marginTop: 4 },
+  input: {
+    borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    fontFamily: "Inter_400Regular",
+  },
+  relationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  relationChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5 },
+  relationText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  saveBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 16, borderRadius: 14, marginTop: 8,
+  },
+  saveBtnText: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
 });
