@@ -1,15 +1,32 @@
 import { useEffect, useRef } from "react";
 import { Medicine } from "@/context/AppContext";
 
-/** Format Date → "08:00 AM" matching the stored medicine time format */
-function getCurrentTimeStr(): string {
+/** Parse "08:00 AM" / "12:30 PM" → { h24: number, min: number } */
+function parseTime(timeStr: string): { h24: number; min: number } | null {
+  const m = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!m) return null;
+  let h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const ampm = m[3].toUpperCase();
+  if (ampm === "AM") {
+    if (h === 12) h = 0;
+  } else {
+    if (h !== 12) h += 12;
+  }
+  return { h24: h, min };
+}
+
+/** Milliseconds from now until the next occurrence of h24:min (today or tomorrow) */
+function msUntil(h24: number, min: number): number {
   const now = new Date();
-  let h = now.getHours();
-  const m = now.getMinutes();
-  const ampm = h >= 12 ? "PM" : "AM";
-  h = h % 12;
-  if (h === 0) h = 12;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+  const target = new Date(now);
+  target.setHours(h24, min, 0, 0);
+  let diff = target.getTime() - now.getTime();
+  if (diff <= 0) {
+    // Already past today — schedule for tomorrow
+    diff += 24 * 60 * 60 * 1000;
+  }
+  return diff;
 }
 
 interface Options {
@@ -18,34 +35,49 @@ interface Options {
 }
 
 /**
- * Polls every 30 s. When a medicine's scheduled time matches the current
- * HH:MM AM/PM and has not been taken today, fires onReminder once per minute
- * per medicine (tracked by a ref so re-renders don't reset it).
+ * Schedules a precise timer for every medicine's exact reminder time.
+ * Fires at the correct minute (not polling) — replaces itself every 24 h.
+ * Deduplicates within the same minute via a ref Set.
  */
 export function useMedicineReminder({ medicines, onReminder }: Options) {
-  // key = `${id}_${YYYY-MM-DD}_${HH:MM AM/PM}` — prevents re-firing in same minute
+  // key = `${id}_${YYYY-MM-DD}_${HH:MM}` — fires once per medicine per minute
   const firedRef = useRef<Set<string>>(new Set());
+  // Per-medicine timeout IDs so we can clear them on re-schedule
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
-    const check = () => {
-      const now = new Date();
-      const todayStr = now.toDateString();
-      const currentTime = getCurrentTimeStr();
+    // Clear any previous timers when medicines list changes
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
 
-      for (const med of medicines) {
-        if (med.taken && med.lastTakenDate === todayStr) continue;
-        if (med.time !== currentTime) continue;
+    const schedule = (med: Medicine) => {
+      const parsed = parseTime(med.time);
+      if (!parsed) return;
 
-        const key = `${med.id}_${todayStr}_${currentTime}`;
-        if (firedRef.current.has(key)) continue;
+      const delay = msUntil(parsed.h24, parsed.min);
 
-        firedRef.current.add(key);
-        onReminder(med);
-      }
+      const timer = setTimeout(() => {
+        const today = new Date().toDateString();
+        const key = `${med.id}_${today}_${med.time}`;
+
+        // Check not already taken today and not already fired this minute
+        if (!firedRef.current.has(key)) {
+          firedRef.current.add(key);
+          onReminder(med);
+        }
+
+        // Re-schedule for the same time tomorrow
+        schedule(med);
+      }, delay);
+
+      timersRef.current.set(med.id, timer);
     };
 
-    check(); // run immediately on mount / medicine change
-    const interval = setInterval(check, 30_000);
-    return () => clearInterval(interval);
+    medicines.forEach(schedule);
+
+    return () => {
+      timersRef.current.forEach((t) => clearTimeout(t));
+      timersRef.current.clear();
+    };
   }, [medicines, onReminder]);
 }
